@@ -10,6 +10,7 @@ import { AnalyzeAgain, Analyzing, Empty, Failed, Interpretations, Unsupported } 
 import type { Actions } from "./screens";
 import { SessionSlot } from "./SessionSlot";
 import { ContractSlot } from "./Contract";
+import { ReplaySlot } from "./Replay"; // T-24
 
 const POLL_MS = 2500;
 const SESSION_POLL_MS = 4500;
@@ -123,6 +124,7 @@ export function App() {
       )}
       <Screen state={state} actions={actions} refresh={refresh} apply={apply} />
       {!state.analysis?.supported && <ContractSlot state={state} />}
+      <ReplaySlot />
     </Stack>
   );
 }

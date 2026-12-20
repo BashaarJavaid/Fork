@@ -8,6 +8,7 @@ import { forgeKv } from "../store/forge-kv";
 import { enqueueAnalysis as enqueue, runExtraction } from "./job";
 import type { JobEvent, JobRecord } from "./job";
 import type { FetchIssue } from "./sources";
+import { isReplayEvent, replayConsumer } from "./replay-forge"; // T-24
 
 const queue = new Queue({ key: "extraction-queue" });
 
@@ -30,5 +31,6 @@ export function enqueueAnalysis(issueKey: string, accountId: string): Promise<Jo
 
 /** The `extraction-consumer` handler. Never throws (see job.ts). */
 export async function extractionConsumer(event: { body: JobEvent }): Promise<void> {
+  if (isReplayEvent(event.body)) return replayConsumer(event.body); // T-24: replay events share this queue
   await runExtraction({ kv: forgeKv, call: callExtraction }, event.body);
 }

@@ -17,6 +17,8 @@ modules:
       handler: index.getUnresolvedExamples
     - key: tool-tests
       handler: index.getApprovedTestCases
+    - key: tool-compare # T-24
+      handler: index.compareBehavior
     # T-11: the extraction queue consumer. 900 s is the documented maximum; LLM inference gets its full 5 minutes
     # only when the consumer timeout is 5 minutes or more (limits-llm).
     - key: extraction-consumer-fn
@@ -58,6 +60,23 @@ modules:
           type: string
           required: true
           description: The Jira issue key, for example KAN-4
+    # T-24: returns a stored check only; it never starts one (that costs a model call and is run from the panel).
+    - key: compare_behavior
+      name: Compare behavior
+      function: tool-compare
+      actionVerb: GET
+      description: "Returns which approved examples of one Jira issue's behaviour contract change under a linked issue's requirement: each changed example with its approved and new outcome. Reads a check a human ran in the Fork panel; says so when none was run."
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue that has the approved contract, for example KAN-4
+        otherIssueKey:
+          title: Other issue key
+          type: string
+          required: true
+          description: The linked Jira issue whose requirement may change it, for example KAN-5
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/ (name at most 30 characters)
   rovo:agent:
     - key: fork-agent
@@ -101,6 +120,7 @@ modules:
         - get_behavior_contract
         - get_unresolved_examples
         - get_approved_test_cases
+        - compare_behavior
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/ (one per app, at most 50 tools)
   rovo:mcp:
     - key: fork-mcp
@@ -109,6 +129,7 @@ modules:
         - get_behavior_contract
         - get_unresolved_examples
         - get_approved_test_cases
+        - compare_behavior
   consumer:
     - key: extraction-consumer
       queue: extraction-queue

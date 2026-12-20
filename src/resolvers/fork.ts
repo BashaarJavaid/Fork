@@ -15,6 +15,7 @@ import {
   BadRequest, buildState, exportGherkin, maskLinked, parseAnswers, parseMode, parseResolve, parseSeat, pickIssueType, startSession, submitAndAdvance,
 } from "./state";
 import type { Failure, PanelState } from "./state";
+import { registerReplay } from "./replay"; // T-24
 
 export type AnalyzeResult = { status: string } | Failure;
 export type CreateSampleResult = { issueKey: string } | Failure;
@@ -114,6 +115,8 @@ export function registerFork(resolver: Resolver): Resolver {
       return { text: await exportGherkin(forgeKv, c.issueKey) };
     }),
   );
+
+  registerReplay(resolver, guard, ctx); // T-24: getReplay, replayAgainst
 
   return resolver;
 }
