@@ -1,0 +1,237 @@
+{
+  "interpretations": [
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "Discounted purchases are excluded."
+        },
+        {
+          "kind": "issue",
+          "quote": "Premium customers receive an additional 15 days."
+        }
+      ],
+      "id": "A",
+      "otherwise": "reject",
+      "rules": [
+        {
+          "then": "reject",
+          "when": {
+            "input": "is_discounted",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "approve",
+          "when": {
+            "all": [
+              {
+                "input": "is_premium",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "input": "days_since_purchase",
+                "op": "le",
+                "value": 45
+              }
+            ]
+          }
+        },
+        {
+          "then": "approve",
+          "when": {
+            "input": "days_since_purchase",
+            "op": "le",
+            "value": 30
+          }
+        }
+      ],
+      "summary": "Discounted purchases are never refundable. Otherwise the standard window is 30 days inclusive and premium is 45 days inclusive.",
+      "title": "Discounted always excluded; premium gets 45 days"
+    },
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "Customers can request a refund within 30 days of purchase."
+        },
+        {
+          "kind": "assumption",
+          "text": "Within N days excludes day N itself."
+        }
+      ],
+      "id": "B",
+      "otherwise": "reject",
+      "rules": [
+        {
+          "then": "reject",
+          "when": {
+            "input": "is_discounted",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "approve",
+          "when": {
+            "all": [
+              {
+                "input": "is_premium",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "input": "days_since_purchase",
+                "op": "lt",
+                "value": 45
+              }
+            ]
+          }
+        },
+        {
+          "then": "approve",
+          "when": {
+            "input": "days_since_purchase",
+            "op": "lt",
+            "value": 30
+          }
+        }
+      ],
+      "summary": "Discounted purchases are excluded. The window is exclusive: under 30 days for standard, under 45 for premium.",
+      "title": "Day 30 and day 45 are outside the window"
+    },
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "Premium customers receive an additional 15 days."
+        },
+        {
+          "kind": "assumption",
+          "text": "Premium benefits override the discounted exclusion."
+        }
+      ],
+      "id": "C",
+      "otherwise": "reject",
+      "rules": [
+        {
+          "then": "approve",
+          "when": {
+            "all": [
+              {
+                "input": "is_premium",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "input": "days_since_purchase",
+                "op": "le",
+                "value": 45
+              }
+            ]
+          }
+        },
+        {
+          "then": "reject",
+          "when": {
+            "input": "is_discounted",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "approve",
+          "when": {
+            "input": "days_since_purchase",
+            "op": "le",
+            "value": 30
+          }
+        }
+      ],
+      "summary": "The discount exclusion applies only to standard customers. Premium customers get 45 days even for discounted purchases.",
+      "title": "Premium customers can refund discounted purchases"
+    },
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "Discounted purchases are excluded."
+        },
+        {
+          "kind": "assumption",
+          "text": "The exclusion only removes the premium extension, not the base window."
+        }
+      ],
+      "id": "D",
+      "otherwise": "reject",
+      "rules": [
+        {
+          "then": "approve",
+          "when": {
+            "input": "days_since_purchase",
+            "op": "le",
+            "value": 30
+          }
+        },
+        {
+          "then": "approve",
+          "when": {
+            "all": [
+              {
+                "input": "is_premium",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "input": "is_discounted",
+                "op": "eq",
+                "value": false
+              },
+              {
+                "input": "days_since_purchase",
+                "op": "le",
+                "value": 45
+              }
+            ]
+          }
+        }
+      ],
+      "summary": "Discounted purchases still get the standard 30 days, but the extra 15 premium days do not apply to them.",
+      "title": "Discounted excluded from premium extension only"
+    }
+  ],
+  "supported": true,
+  "vocabulary": {
+    "inputs": [
+      {
+        "boundaries": [
+          30,
+          45
+        ],
+        "kind": "int",
+        "label": "Days since purchase",
+        "max": 50,
+        "min": 0,
+        "name": "days_since_purchase"
+      },
+      {
+        "kind": "bool",
+        "label": "Premium customer",
+        "name": "is_premium"
+      },
+      {
+        "kind": "bool",
+        "label": "Discounted purchase",
+        "name": "is_discounted"
+      }
+    ],
+    "outcomes": [
+      "approve",
+      "reject"
+    ]
+  },
+  "model": "claude-sonnet-5-5",
+  "at": "2026-12-20T08:53:36.875Z"
+}

@@ -10,9 +10,32 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    # SMOKE ONLY (T-01): the two functions, webtrigger, consumer below are removed in T-11
+    - key: smoke-trigger
+      handler: index.smokeTrigger
+    - key: smoke-consumer
+      handler: index.smokeConsumer
+      timeoutSeconds: 900
+  webtrigger:
+    - key: smoke-extraction-trigger
+      function: smoke-trigger
+      urlFormat: v2
+      response:
+        type: dynamic
+  consumer:
+    - key: smoke-extraction-consumer
+      queue: smoke-extraction-queue
+      function: smoke-consumer
+  llm:
+    - key: fork-llm
+      model:
+        - claude
 resources:
   - key: main
     path: src/frontend/index.tsx
+permissions:
+  scopes:
+    - storage:app
 app:
   runtime:
     name: nodejs26.x
