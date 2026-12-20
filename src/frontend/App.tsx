@@ -122,9 +122,9 @@ export function App() {
           </Text>
         </SectionMessage>
       )}
+      <ReplaySlot />
       <Screen state={state} actions={actions} refresh={refresh} apply={apply} />
       {!state.analysis?.supported && <ContractSlot state={state} />}
-      <ReplaySlot />
     </Stack>
   );
 }
