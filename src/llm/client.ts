@@ -19,6 +19,14 @@ export async function callExtraction(
   const call = choice?.message.tool_calls?.find((c) => c.function.name === "emit_extraction");
   const raw = call?.function.arguments;
   // The type says object; parse defensively in case the platform passes the JSON string through.
-  const args = typeof raw === "string" ? JSON.parse(raw) : raw;
+  // An unparsable string is returned as is: the validator rejects it and the one retry runs (T-11).
+  let args: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      args = JSON.parse(raw);
+    } catch {
+      args = raw;
+    }
+  }
   return { args, usage: res.usage, finishReason: choice?.finish_reason };
 }

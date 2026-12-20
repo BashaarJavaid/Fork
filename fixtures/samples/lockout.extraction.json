@@ -1,0 +1,169 @@
+{
+  "interpretations": [
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "Lock an account after 5 failed login attempts within 15 minutes."
+        },
+        {
+          "kind": "assumption",
+          "text": "\"Within 15 minutes\" includes exactly 15 minutes, and the lock happens as the 5th failure occurs."
+        }
+      ],
+      "id": "A",
+      "otherwise": "no lock",
+      "rules": [
+        {
+          "then": "no lock",
+          "when": {
+            "input": "is_admin",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "lock",
+          "when": {
+            "all": [
+              {
+                "input": "failed_attempts",
+                "op": "ge",
+                "value": 5
+              },
+              {
+                "input": "window_minutes",
+                "op": "le",
+                "value": 15
+              }
+            ]
+          }
+        }
+      ],
+      "summary": "Five failures spanning up to and including 15 minutes lock a non-admin account.",
+      "title": "Lock on 5th failure, 15 minutes inclusive"
+    },
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "within 15 minutes"
+        },
+        {
+          "kind": "assumption",
+          "text": "The 15-minute limit is not reached; a span of exactly 15 minutes falls outside the window."
+        }
+      ],
+      "id": "B",
+      "otherwise": "no lock",
+      "rules": [
+        {
+          "then": "no lock",
+          "when": {
+            "input": "is_admin",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "lock",
+          "when": {
+            "all": [
+              {
+                "input": "failed_attempts",
+                "op": "ge",
+                "value": 5
+              },
+              {
+                "input": "window_minutes",
+                "op": "lt",
+                "value": 15
+              }
+            ]
+          }
+        }
+      ],
+      "summary": "Five failures must happen in strictly less than 15 minutes; a span of exactly 15 minutes does not lock.",
+      "title": "15 minutes is exclusive"
+    },
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "Lock an account after 5 failed login attempts"
+        },
+        {
+          "kind": "assumption",
+          "text": "\"After 5 failed attempts\" means after the 5th has already passed, so a 6th failure triggers the lock."
+        }
+      ],
+      "id": "C",
+      "otherwise": "no lock",
+      "rules": [
+        {
+          "then": "no lock",
+          "when": {
+            "input": "is_admin",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "lock",
+          "when": {
+            "all": [
+              {
+                "input": "failed_attempts",
+                "op": "gt",
+                "value": 5
+              },
+              {
+                "input": "window_minutes",
+                "op": "le",
+                "value": 15
+              }
+            ]
+          }
+        }
+      ],
+      "summary": "\"After 5 failed attempts\" means the account locks once more than 5 failures have happened, so the 5th alone does not lock.",
+      "title": "Lock only after more than 5 failures"
+    }
+  ],
+  "supported": true,
+  "vocabulary": {
+    "inputs": [
+      {
+        "boundaries": [
+          5
+        ],
+        "kind": "int",
+        "label": "Failed login attempts in the window",
+        "max": 7,
+        "min": 0,
+        "name": "failed_attempts"
+      },
+      {
+        "boundaries": [
+          15
+        ],
+        "kind": "int",
+        "label": "Minutes between first and last failed attempt",
+        "max": 20,
+        "min": 0,
+        "name": "window_minutes"
+      },
+      {
+        "kind": "bool",
+        "label": "Account is an admin account",
+        "name": "is_admin"
+      }
+    ],
+    "outcomes": [
+      "lock",
+      "no lock"
+    ]
+  },
+  "model": "claude-sonnet-5-5",
+  "at": "2026-12-20T09:16:41.372Z"
+}

@@ -16,6 +16,7 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
+    "@forge/api": "^8.6.1",
     "@forge/bridge": "7.5.1-next.6",
     "@forge/events": "^3.0.13",
     "@forge/kvs": "^2.1.5",

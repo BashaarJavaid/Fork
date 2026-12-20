@@ -1,0 +1,119 @@
+{
+  "interpretations": [
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "Oversized items are excluded from free shipping."
+        },
+        {
+          "kind": "assumption",
+          "text": "The exclusion applies to the whole order and overrides both the $50 rule and the loyalty rule."
+        }
+      ],
+      "id": "A",
+      "otherwise": "paid_shipping",
+      "rules": [
+        {
+          "then": "paid_shipping",
+          "when": {
+            "input": "has_oversized_item",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "free_shipping",
+          "when": {
+            "input": "loyalty_member",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "free_shipping",
+          "when": {
+            "input": "order_total",
+            "op": "ge",
+            "value": 50
+          }
+        }
+      ],
+      "summary": "Any order with an oversized item pays for shipping, even for loyalty members or orders of $50 or more.",
+      "title": "Oversized exclusion beats everything"
+    },
+    {
+      "basis": [
+        {
+          "kind": "issue",
+          "quote": "Loyalty members get free shipping on every order."
+        },
+        {
+          "kind": "assumption",
+          "text": "'Every order' means loyalty members are free even with oversized items; the exclusion only limits the $50 rule."
+        }
+      ],
+      "id": "B",
+      "otherwise": "paid_shipping",
+      "rules": [
+        {
+          "then": "free_shipping",
+          "when": {
+            "input": "loyalty_member",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "paid_shipping",
+          "when": {
+            "input": "has_oversized_item",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "then": "free_shipping",
+          "when": {
+            "input": "order_total",
+            "op": "ge",
+            "value": 50
+          }
+        }
+      ],
+      "summary": "Loyalty members always ship free. For non-members, oversized items exclude the order from free shipping even above $50.",
+      "title": "Loyalty 'every order' beats oversized exclusion"
+    }
+  ],
+  "supported": true,
+  "vocabulary": {
+    "inputs": [
+      {
+        "boundaries": [
+          50
+        ],
+        "kind": "int",
+        "label": "Order total ($)",
+        "max": 100,
+        "min": 0,
+        "name": "order_total"
+      },
+      {
+        "kind": "bool",
+        "label": "Customer is a loyalty member",
+        "name": "loyalty_member"
+      },
+      {
+        "kind": "bool",
+        "label": "Order contains an oversized item",
+        "name": "has_oversized_item"
+      }
+    ],
+    "outcomes": [
+      "free_shipping",
+      "paid_shipping"
+    ]
+  },
+  "model": "claude-sonnet-5-5",
+  "at": "2026-12-20T09:16:37.865Z"
+}

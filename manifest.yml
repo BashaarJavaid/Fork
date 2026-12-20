@@ -10,22 +10,49 @@ modules:
   function:
     - key: resolver
       handler: index.handler
-    # SMOKE ONLY (T-01): the two functions, webtrigger, consumer below are removed in T-11
-    - key: smoke-trigger
-      handler: index.smokeTrigger
-    - key: smoke-consumer
-      handler: index.smokeConsumer
+    # SMOKE ONLY (T-02): ping_issue is replaced by the real tools in T-23
+    - key: ping
+      handler: index.pingIssue
+    # T-11: the extraction queue consumer. 900 s is the documented maximum; LLM inference gets its full 5 minutes
+    # only when the consumer timeout is 5 minutes or more (limits-llm).
+    - key: extraction-consumer-fn
+      handler: index.extractionConsumer
       timeoutSeconds: 900
-  webtrigger:
-    - key: smoke-extraction-trigger
-      function: smoke-trigger
-      urlFormat: v2
-      response:
-        type: dynamic
+  action:
+    - key: ping_issue
+      name: Ping issue
+      function: ping
+      actionVerb: GET
+      description: >
+        Smoke test. Returns the summary of a Jira issue, read with the permissions of the user who asks,
+        plus a test value stored by the Fork issue panel. Use it when the user asks for an issue's summary.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example MOBL-58
+  rovo:agent:
+    - key: fork-agent
+      name: Fork
+      description: Smoke test agent. Fetches a Jira issue's summary with the ping_issue action.
+      prompt: >
+        You are Fork. When the user asks about a Jira issue, call the ping_issue action with its issue key
+        and report the summary it returns, word for word. If the result says ok is false, tell the user the
+        error exactly. Never guess a summary.
+      conversationStarters:
+        - Get the summary of MOBL-58
+      actions:
+        - ping_issue
+  rovo:mcp:
+    - key: fork-mcp
+      name: Fork
+      tools:
+        - ping_issue
   consumer:
-    - key: smoke-extraction-consumer
-      queue: smoke-extraction-queue
-      function: smoke-consumer
+    - key: extraction-consumer
+      queue: extraction-queue
+      function: extraction-consumer-fn
   llm:
     - key: fork-llm
       model:
@@ -36,7 +63,16 @@ resources:
 permissions:
   scopes:
     - storage:app
+    - read:jira-work
+    - write:jira-work
 app:
+  rovo:
+    tag: fork
+    description: Computed examples where people read a Jira requirement differently, and the agreed contract
+    keywords:
+      - requirements
+      - behaviour-contract
+      - examples
   runtime:
     name: nodejs26.x
     memoryMB: 256
