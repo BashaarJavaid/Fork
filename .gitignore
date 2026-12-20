@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# IDE and OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Logs and coverage
+*.log
+npm-debug.log*
+coverage/
+*.lcov
+
+# Runtime and temporary data
+.tmp/
+.temp/
+
+# Third-party requirement texts used only for local evaluation (T-01, T-30)
+fixtures/requirements/external/
+
+# Video working files
+video/raw/
+
+# Internal planning docs and agent configs (kept locally, not published)
+CLAUDE.md
+PLAN.md
+DESIGN.md
+SUBMISSION.md
+DEMO-SCRIPT.md
+SMOKE-RESULTS.md
+tickets/
+.claude/
