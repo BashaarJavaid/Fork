@@ -10,7 +10,7 @@ Built on Atlassian Forge, for Jira only: a UI Kit issue panel, Forge LLMs, Forge
 
 ### 1. Install
 
-1. Open the install link: <!-- TODO(author): paste the Sharing link from the developer console here --> **`INSTALL_LINK_HERE`**
+1. Open the install link: **[Install Fork on your Jira site](https://developer.atlassian.com/console/install/205f1b7b-4fb1-4664-a6a8-daeffbbed776?signature=AYABePwUIWBbhrAi88ILNhWtLrsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBaynK8xQil3gC6xKAJ0IlUQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJDUxh2jPCBahLrysAIBEIA7TU%2BdFeGy%2By3jOYHMBSGh3qQuNcecatXlK5INHAD2iSWxl%2BKb4O2k2M6w0YkwDF0ar12AUK8OoStpDYAAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFMToyRz%2BqQVOpXGuhF3IKEAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMDgtqtpGSeSgYcOZOAgEQgDvxxwkvz0e9zdr5qrA1wdeAwlYiyGRcEyQlbd18kVDWCYZmX2TE6R5%2BcRkjp2mUhRBwzazq4jw%2FV%2FTpFgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAT037AVS8E2XVvhK2jakXxsAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy94uCIS%2FZB%2FZ4impcCARCAO%2BvrNCttVW%2F9u%2BJrSuOmtAIeHSuYjFx8Nf6wxluHGtXbbP8df6p4FzNXH5amPRHCSiwVEo9WBltFS0pyAgAAAAAMAAAQAAAAAAAAAAAAAAAAAORHJYcKw5h9QwRM1j0sCNX%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLIxv5wfL9v%2BEuZkKDNPKXwK8OKZ3TSVZMhcfEDQzuN7z%2Bal8Vp%2BYeYb04ccfGT4%2Be%2FblVGbDx%2BfDHWjQLtk8HztyQ%3D&product=jira)**
 2. You need to be a site admin. Pick your site and click **Get app**. The page lists three permissions: "View Jira issue data", "Create and manage issues", "App Storage scope". Installing took about a minute for us, with little progress shown.
 
 ### 2. Create the sample and analyze it (no model call)
@@ -129,3 +129,7 @@ Scopes: `storage:app`, `read:jira-work`, `write:jira-work` (the last only to cre
 
 - Privacy policy: [PRIVACY.md](PRIVACY.md). Fork runs entirely on Atlassian's platform, has no server of its own, and stores only Atlassian account ids as personal data.
 - Support and bug reports: [github.com/BashaarJavaid/Fork/issues](https://github.com/BashaarJavaid/Fork/issues)
+
+## Licence
+
+[MIT](LICENSE)
