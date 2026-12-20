@@ -44,3 +44,20 @@ DEMO-SCRIPT.md
 SMOKE-RESULTS.md
 tickets/
 .claude/
+
+# From the Forge template
+*.app
+*.avi
+*.class
+*.exe
+*.flv
+*.jar
+*.mov
+*.mp4
+*.py[cod]
+*.tiff
+*.war
+*.wmv
+/.forge/
+target/
+TEST*.xml
