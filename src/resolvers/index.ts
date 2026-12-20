@@ -1,10 +1,4 @@
 import Resolver from '@forge/resolver';
+import { registerFork } from './fork';
 
-const resolver = new Resolver();
-
-resolver.define('getText', (req) => {
-  console.log(req);
-  return 'Hello, world!';
-});
-
-export const handler = resolver.getDefinitions();
+export const handler = registerFork(new Resolver()).getDefinitions();

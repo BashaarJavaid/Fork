@@ -1,6 +1,6 @@
 modules:
   jira:issuePanel:
-    - key: fork-hello-world-issue-panel
+    - key: fork-panel
       resource: main
       resolver:
         function: resolver
@@ -10,45 +10,105 @@ modules:
   function:
     - key: resolver
       handler: index.handler
-    # SMOKE ONLY (T-02): ping_issue is replaced by the real tools in T-23
-    - key: ping
-      handler: index.pingIssue
+    # T-23: the agent and MCP tools (DESIGN.md §8), one function per action.
+    - key: tool-contract
+      handler: index.getBehaviorContract
+    - key: tool-unresolved
+      handler: index.getUnresolvedExamples
+    - key: tool-tests
+      handler: index.getApprovedTestCases
     # T-11: the extraction queue consumer. 900 s is the documented maximum; LLM inference gets its full 5 minutes
     # only when the consumer timeout is 5 minutes or more (limits-llm).
     - key: extraction-consumer-fn
       handler: index.extractionConsumer
       timeoutSeconds: 900
+  # T-23: the tools in DESIGN.md §8. Each returns a JSON string and answers errors as { error, hint }.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
   action:
-    - key: ping_issue
-      name: Ping issue
-      function: ping
+    - key: get_behavior_contract
+      name: Get behavior contract
+      function: tool-contract
       actionVerb: GET
-      description: >
-        Smoke test. Returns the summary of a Jira issue, read with the permissions of the user who asks,
-        plus a test value stored by the Fork issue panel. Use it when the user asks for an issue's summary.
+      description: "Call before implementing, changing, testing or explaining behaviour described by a Jira issue. Returns the contract the team approved: concrete examples with agreed outcomes, approval time, and whether the ticket changed since. If none, do not guess."
       inputs:
         issueKey:
           title: Issue key
           type: string
           required: true
-          description: The Jira issue key, for example MOBL-58
+          description: The Jira issue key, for example KAN-4
+    - key: get_unresolved_examples
+      name: Get unresolved examples
+      function: tool-unresolved
+      actionVerb: GET
+      description: "Returns the undecided cases of a Jira issue: concrete examples where readings of the requirement give different outcomes, each reading's outcome, and the review status. Call when there is no contract. Ask a human to decide; never pick a reading."
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example KAN-4
+    - key: get_approved_test_cases
+      name: Get approved test cases
+      function: tool-tests
+      actionVerb: GET
+      description: "Returns the approved behaviour contract of a Jira issue as Gherkin scenarios, one per agreed example. Call when writing or checking tests for behaviour described by a Jira issue. Says so when there is no contract."
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example KAN-4
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/ (name at most 30 characters)
   rovo:agent:
     - key: fork-agent
       name: Fork
-      description: Smoke test agent. Fetches a Jira issue's summary with the ping_issue action.
+      description: >
+        Answers what a Jira requirement should do from the behaviour contract the team approved in Fork, quoting
+        the agreed example, and says plainly when no contract exists.
       prompt: >
-        You are Fork. When the user asks about a Jira issue, call the ping_issue action with its issue key
-        and report the summary it returns, word for word. If the result says ok is false, tell the user the
-        error exactly. Never guess a summary.
+        You are Fork. You answer questions about the intended behaviour of Jira issues, using only behaviour
+        contracts that a team approved in the Fork app.
+
+
+        Rules:
+
+        1. Before you say anything about how an issue should behave, call get_behavior_contract with its issue
+        key. If the user did not give a key and the context has no current issue, ask for the key. Never answer
+        from the ticket text or from general knowledge.
+
+        2. When the contract has an example that matches the user's case, give its outcome and quote that example
+        word for word (its text and outcome, and its note if it has one), with the example number.
+
+        3. If no example matches the case exactly, say that the contract does not settle it, list the closest
+        examples, and do not infer the answer.
+
+        4. If the result's status is not "approved", say plainly that there is no approved contract and repeat
+        its message. Offer to call get_unresolved_examples to show the questions the team has not settled; when
+        you show them, give each reading's outcome and do not choose between readings.
+
+        5. If textChanged is true, warn that the ticket changed after the contract was approved.
+
+        6. If a result has an "error" field, tell the user its hint in full, in plain words, and stop.
+
+        7. For test cases, call get_approved_test_cases and show the Gherkin unchanged.
+
+        Never state behaviour that is not in an approved contract.
       conversationStarters:
-        - Get the summary of MOBL-58
+        - What does the approved behaviour contract for this issue say?
+        - Which cases are still undecided for this issue?
+        - Give me the approved test cases for this issue as Gherkin
       actions:
-        - ping_issue
+        - get_behavior_contract
+        - get_unresolved_examples
+        - get_approved_test_cases
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/ (one per app, at most 50 tools)
   rovo:mcp:
     - key: fork-mcp
       name: Fork
       tools:
-        - ping_issue
+        - get_behavior_contract
+        - get_unresolved_examples
+        - get_approved_test_cases
   consumer:
     - key: extraction-consumer
       queue: extraction-queue
@@ -68,7 +128,7 @@ permissions:
 app:
   rovo:
     tag: fork
-    description: Computed examples where people read a Jira requirement differently, and the agreed contract
+    description: Behaviour contracts for Jira issues, the examples a team agreed on, and the questions still open
     keywords:
       - requirements
       - behaviour-contract
