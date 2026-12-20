@@ -133,3 +133,18 @@ test("team: submitAndAdvance never claims another seat", async () => {
 
 const SEATS_IN = (st: { session: { seats: Record<string, { submitted: boolean }> } | null }) =>
   Object.values(st.session!.seats).filter((s) => s.submitted).length;
+
+test("maskLinked hides quotes from linked issues the viewer cannot open, and only those", async () => {
+  const basis = [
+    { kind: "issue", quote: "own text" },
+    { kind: "linked-issue", key: "OPEN-1", quote: "visible quote" },
+    { kind: "linked-issue", key: "HID-1", quote: "hidden quote" },
+    { kind: "linked-issue", key: "ERR-1", quote: "unknown quote" },
+  ];
+  const state = { analysis: { supported: true, interpretations: [{ id: "A", basis }] }, session: { interpretations: [{ id: "A", basis }] } };
+  const { maskLinked } = await import("./state");
+  const out = JSON.stringify(await maskLinked(state as never, async (k) => { if (k === "ERR-1") throw new Error("down"); return k === "OPEN-1"; }));
+  assert.ok(out.includes("own text") && out.includes("visible quote"));
+  assert.ok(!out.includes("hidden quote") && !out.includes("unknown quote") && !out.includes("HID-1"));
+  assert.equal(await maskLinked(state as never, async () => true), state);
+});

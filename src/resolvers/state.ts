@@ -85,6 +85,29 @@ export async function buildState(kv: Kv, issueKey: string, accountId: string, no
 }
 
 /**
+ * Hides quotes taken from linked issues the viewer cannot open: the stored readings are shared by everyone who sees
+ * this issue, and whoever clicked Analyze may see more than the viewer. Fails closed: a check that throws hides the quote.
+ * The reading's own title and summary stay: they are Fork's words, not the linked issue's.
+ */
+export async function maskLinked(state: PanelState, canSee: (issueKey: string) => Promise<boolean>): Promise<PanelState> {
+  const lists = [state.analysis?.supported ? state.analysis.interpretations : [], state.session?.interpretations ?? []];
+  const keys = new Set(lists.flat().flatMap((i) => i.basis.flatMap((b) => (b.kind === "linked-issue" ? [b.key] : []))));
+  if (!keys.size) return state;
+  const hidden = new Set<string>();
+  await Promise.all([...keys].map(async (k) => void ((await canSee(k).catch(() => false)) || hidden.add(k))));
+  if (!hidden.size) return state;
+  const mask = <T extends { basis: Interpretation["basis"] }>(i: T): T => ({
+    ...i,
+    basis: i.basis.map((b) => (b.kind === "linked-issue" && hidden.has(b.key) ? { kind: "assumption" as const, text: "Based on a linked issue you cannot open." } : b)),
+  });
+  return {
+    ...state,
+    analysis: state.analysis?.supported ? { ...state.analysis, interpretations: state.analysis.interpretations.map(mask) } : state.analysis,
+    session: state.session ? { ...state.session, interpretations: state.session.interpretations.map(mask) } : state.session,
+  };
+}
+
+/**
  * The issue type for a created sample: the project's own types (team-managed projects have their own ids), from
  * GET /rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes. Prefers a standard type (hierarchy level 0: Story,
  * Task, Bug), then any non-subtask type.

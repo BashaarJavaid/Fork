@@ -12,7 +12,7 @@ import { SAMPLES, descriptionAdf } from "../extract/samples";
 import { forgeKv } from "../store/forge-kv";
 import { Refusal, approveContract, claimSeat, releaseSeat, resolve, reveal } from "../store/session";
 import {
-  BadRequest, buildState, exportGherkin, parseAnswers, parseMode, parseResolve, parseSeat, pickIssueType, startSession, submitAndAdvance,
+  BadRequest, buildState, exportGherkin, maskLinked, parseAnswers, parseMode, parseResolve, parseSeat, pickIssueType, startSession, submitAndAdvance,
 } from "./state";
 import type { Failure, PanelState } from "./state";
 
@@ -51,12 +51,19 @@ function guard<T>(name: string, fn: (req: Request) => Promise<T>) {
   };
 }
 
+// What the panel gets: the stored state, minus quotes from linked issues this user cannot open (read as the user).
+async function stateFor(c: Ctx) {
+  return maskLinked(await buildState(forgeKv, c.issueKey, c.accountId), async (key) =>
+    (await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary`, { headers: { Accept: "application/json" } })).ok,
+  );
+}
+
 export function registerFork(resolver: Resolver): Resolver {
   resolver.define(
     "getState",
     guard("getState", async (req) => {
       const c = ctx(req);
-      return buildState(forgeKv, c.issueKey, c.accountId);
+      return stateFor(c);
     }),
   );
 
@@ -88,7 +95,7 @@ export function registerFork(resolver: Resolver): Resolver {
       guard(name, async (req) => {
         const c = ctx(req);
         await act(c, req.payload);
-        return buildState(forgeKv, c.issueKey, c.accountId);
+        return stateFor(c);
       }),
     );
   session("startSession", (c, p) => startSession(forgeKv, c.issueKey, c.accountId, parseMode(p)));
