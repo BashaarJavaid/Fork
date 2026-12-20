@@ -68,12 +68,12 @@ function lowerFirst(s: string): string {
 function parts(v: Vocabulary, s: Scenario): string[] {
   return v.inputs.map((i) => {
     const val = s[i.name];
-    if (i.kind === "bool") return val ? i.label : `not ${lowerFirst(i.label)}`;
+    if (i.kind === "bool") return `${i.label}: ${val ? "yes" : "no"}`;
     return i.kind === "int" ? `${i.label} ${val}` : `${i.label}: ${val}`;
   });
 }
 
-/** e.g. "Days since purchase 40, premium customer, not discounted purchase" */
+/** e.g. "Days since purchase 40, premium customer: yes, discounted purchase: no" */
 export function describeScenario(v: Vocabulary, s: Scenario): string {
   const text = parts(v, s)
     .map((p, n) => (n === 0 ? p : lowerFirst(p)))

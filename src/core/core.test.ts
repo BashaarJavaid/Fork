@@ -152,14 +152,14 @@ test("replay: a candidate that changes exactly two approved examples", () => {
 
 test("describeScenario and toGherkin", () => {
   const s = { days_since_purchase: 40, premium: true, discounted: false };
-  assert.equal(describeScenario(refundVocabulary, s), "Days since purchase 40, premium customer, not discounted purchase");
+  assert.equal(describeScenario(refundVocabulary, s), "Days since purchase 40, premium customer: yes, discounted purchase: no");
   const c = buildContract(refundVocabulary, [{ id: "Q1", scenario: s, outcomes: {} }], { Q1: "approve" });
   assert.equal(
     toGherkin(c, "Refunds"),
     [
       "Feature: Refunds",
       "",
-      "  Scenario: 1. Days since purchase 40, premium customer, not discounted purchase",
+      "  Scenario: 1. Days since purchase 40, premium customer: yes, discounted purchase: no",
       "    Given days since purchase is 40",
       "    And premium customer is true",
       "    And discounted purchase is false",
