@@ -12,9 +12,8 @@ import type { PanelState } from "../resolvers/state";
 import { call, isFailure } from "./api";
 import { MCP_ENDPOINT_HINT, agentHint, contractReadingsLine, exampleLine, textChangedSinceApproval, when } from "./contractText";
 import { card } from "./Reveal";
-import type { Actions } from "./screens";
 
-export function ContractSlot({ state, actions }: { state: PanelState; actions: Actions }) {
+export function ContractSlot({ state }: { state: PanelState }) {
   const [gherkin, setGherkin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -45,10 +44,7 @@ export function ContractSlot({ state, actions }: { state: PanelState; actions: A
 
       {changed && (
         <SectionMessage appearance="warning" title="The requirement changed after approval">
-          <Text>
-            The issue text was analyzed again and differs from the text this contract was approved against. Review the new questions and
-            approve again to replace it.
-          </Text>
+          <Text>The issue text changed after this contract was approved. Answer the new questions and approve again to replace it.</Text>
         </SectionMessage>
       )}
 
@@ -91,14 +87,7 @@ export function ContractSlot({ state, actions }: { state: PanelState; actions: A
       <Text color="color.text.subtle">{agentHint(state.issueKey)}</Text>
       {MCP_ENDPOINT_HINT && <Text color="color.text.subtle">{MCP_ENDPOINT_HINT}</Text>}
 
-      <Stack space="space.075">
-        <Text color="color.text.subtle">Edited the requirement since approval? Analyze again to check.</Text>
-        <Inline>
-          <Button iconBefore="refresh" isDisabled={actions.busy !== null} onClick={actions.analyze}>
-            {actions.busy === "analyze" ? "Starting…" : "Analyze again"}
-          </Button>
-        </Inline>
-      </Stack>
+      <Text color="color.text.subtle">Edited the requirement since approval? Analyze it again to check.</Text>
     </Stack>
   );
 }

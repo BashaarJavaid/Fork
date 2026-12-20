@@ -16,6 +16,6 @@ export async function call<T>(key: string, payload?: Record<string, unknown>): P
     return (await invoke<T | Failure>(key, payload)) as T | Failure;
   } catch (err) {
     console.error(`fork: ${key} failed`, err);
-    return { error: "network", message: "Fork could not reach its backend. Reload the page and try again." };
+    return { error: "network", message: "Fork could not connect. Reload the page and try again." };
   }
 }

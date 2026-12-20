@@ -16,7 +16,7 @@ import type { SessionView } from "../store/session";
 import { call, isFailure } from "./api";
 import { ResolveSlot } from "./ResolveSlot";
 import { Reveal, SOLO_LABEL, card } from "./Reveal";
-import { SEAT_NAMES } from "./revealText";
+import { SEAT_NAMES, outcomeLabel } from "./revealText";
 
 const SEATS: Seat[] = ["product", "engineering", "qa"];
 
@@ -29,7 +29,8 @@ export type SessionSlotProps = {
   apply: (s: PanelState) => void;
 };
 
-type Run = (key: string, name: string, payload?: Record<string, unknown>) => Promise<boolean>;
+/** Resolves to the new state, or null after a refusal (already shown as a notice). */
+type Run = (key: string, name: string, payload?: Record<string, unknown>) => Promise<PanelState | null>;
 
 export function SessionSlot({ state, refresh, apply }: SessionSlotProps) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -41,13 +42,18 @@ export function SessionSlot({ state, refresh, apply }: SessionSlotProps) {
     setBusy(key);
     setNotice(null);
     const r = await call<PanelState>(name, payload);
-    const ok = !isFailure(r);
     if (isFailure(r)) {
       setNotice(r.message);
       await refresh();
     } else apply(r);
     setBusy(null);
-    return ok;
+    return isFailure(r) ? null : r;
+  };
+
+  // Someone else started a review first: startSession returns theirs, possibly in the other mode (HARDENING D18).
+  const start = async (mode: "team" | "solo") => {
+    const r = await run(mode, "startSession", { mode });
+    if (r?.session && r.session.startedBy !== r.accountId) setNotice("A review had already started, so you joined it.");
   };
 
   const s = state.session;
@@ -63,7 +69,7 @@ export function SessionSlot({ state, refresh, apply }: SessionSlotProps) {
     return (
       <Stack space="space.150">
         {notes}
-        <Start n={n} replaces={!!s} busy={busy} run={run} />
+        <Start n={n} replaces={!!s} busy={busy} start={start} />
       </Stack>
     );
   }
@@ -113,7 +119,7 @@ export function SessionSlot({ state, refresh, apply }: SessionSlotProps) {
   );
 }
 
-function Start({ n, replaces, busy, run }: { n: number; replaces: boolean; busy: string | null; run: Run }) {
+function Start({ n, replaces, busy, start }: { n: number; replaces: boolean; busy: string | null; start: (mode: "team" | "solo") => void }) {
   if (n === 0) return <Text>The readings never give different outcomes, so there is nothing to ask.</Text>;
   return (
     <Stack space="space.150">
@@ -127,10 +133,10 @@ function Start({ n, replaces, busy, run }: { n: number; replaces: boolean; busy:
         </Text>
       )}
       <Inline space="space.100" shouldWrap>
-        <Button appearance="primary" isDisabled={busy !== null} onClick={() => void run("team", "startSession", { mode: "team" })}>
+        <Button appearance="primary" isDisabled={busy !== null} onClick={() => void start("team")}>
           {busy === "team" ? "Starting…" : "With my team"}
         </Button>
-        <Button isDisabled={busy !== null} onClick={() => void run("solo", "startSession", { mode: "solo" })}>
+        <Button isDisabled={busy !== null} onClick={() => void start("solo")}>
           {busy === "solo" ? "Starting…" : "Solo review"}
         </Button>
       </Inline>
@@ -199,7 +205,7 @@ function Questions(p: {
             <Text weight="medium">{describeScenario(s.vocabulary, q.scenario)}</Text>
             <RadioGroup
               name={`fork-${seat}-${q.id}`}
-              options={s.vocabulary.outcomes.map((o) => ({ name: `fork-${seat}-${q.id}`, value: o, label: o }))}
+              options={s.vocabulary.outcomes.map((o) => ({ name: `fork-${seat}-${q.id}`, value: o, label: outcomeLabel(o) }))}
               value={answers[q.id] ?? null}
               isDisabled={busy !== null}
               onChange={(e) => {

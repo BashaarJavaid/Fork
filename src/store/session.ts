@@ -76,7 +76,7 @@ const now = () => new Date().toISOString();
 
 async function loadSession(kv: Kv, issueKey: string): Promise<SessionRecord> {
   const s = await kv.get<SessionRecord>(sessionKey(issueKey));
-  if (!s) throw new Refusal("no-session", "No review session has been started for this issue.");
+  if (!s) throw new Refusal("no-session", "No review has started for this issue.");
   return s;
 }
 
@@ -100,7 +100,7 @@ export async function createSession(
   if (!ex) throw new Refusal("no-extraction", "This requirement has not been analyzed yet.");
   if (!ex.supported) throw new Refusal("unsupported", ex.reason);
   const old = await kv.get<SessionRecord>(sessionKey(p.issueKey));
-  if (old && old.hash === p.hash) throw new Refusal("session-exists", "A review session for this text already exists.");
+  if (old && old.hash === p.hash) throw new Refusal("session-exists", "A review for this text already exists.");
   if (old) await Promise.all(SEATS.map((seat) => kv.delete(voteKey(p.issueKey, seat))));
   const d = distinguish(ex.vocabulary, ex.interpretations);
   const session: SessionRecord = {
@@ -167,7 +167,7 @@ export async function submitVotes(
   for (const q of s.questions) {
     const a = answers?.[q.id];
     if (typeof a !== "string" || !s.vocabulary.outcomes.includes(a)) {
-      throw new Refusal("bad-answers", `Question ${q.id} needs one of: ${s.vocabulary.outcomes.join(", ")}.`);
+      throw new Refusal("bad-answers", "Answer every question before submitting.");
     }
     clean[q.id] = a;
   }
@@ -184,7 +184,7 @@ export async function reveal(kv: Kv, issueKey: string, accountId: string): Promi
   const n = SEATS.filter((seat) => votes[seat]?.answers).length;
   if (n < 2) throw new Refusal("reveal-too-early", "At least two seats must submit before answers are revealed.");
   if (n < 3 && accountId !== s.startedBy) {
-    throw new Refusal("reveal-starter-only", "Only the person who started the session can reveal before all three seats are in.");
+    throw new Refusal("reveal-starter-only", "Only the person who started the review can reveal before all three seats are in.");
   }
   await kv.set(sessionKey(issueKey), { ...s, status: "revealed", revealedAt: now() } satisfies SessionRecord);
   return readState(kv, issueKey, accountId);
@@ -213,7 +213,7 @@ export async function resolve(
 /** Stores `contract:{issueKey}` from buildContract once every question is agreed or resolved. */
 export async function approveContract(kv: Kv, issueKey: string, accountId: string): Promise<State> {
   const s = await loadSession(kv, issueKey);
-  if (s.status !== "revealed") throw new Refusal("not-revealed", "A contract can be approved only after reveal, once.");
+  if (s.status !== "revealed") throw new Refusal("not-revealed", "This review's contract is already approved, or the answers are not revealed yet.");
   const given = submittedAnswers(await loadVotes(kv, issueKey));
   const ag = agreement(s.questions, given);
   const answers: Record<string, string> = {};

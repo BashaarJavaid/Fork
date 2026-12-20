@@ -17,6 +17,7 @@ import type { SessionView } from "../store/session";
 import { call, isFailure } from "./api";
 import { NOTE_MAX, disagreed, openQuestions, seatAnswersLine, when } from "./contractText";
 import { card } from "./Reveal";
+import { outcomeLabel } from "./revealText";
 
 export type ResolveSlotProps = {
   /** The whole getState result; `state.session` is non-null and revealed, with agreement and matches. */
@@ -112,7 +113,7 @@ function Resolve({ s, q, n, busy, run }: { s: SessionView; q: Question; n: numbe
           <Stack space="space.075">
             <Text>
               <Text>{"Decided: "}</Text>
-              <Text weight="bold">{decision.outcome}</Text>
+              <Text weight="bold">{outcomeLabel(decision.outcome)}</Text>
             </Text>
             {decision.note && <Text>{`Why: ${decision.note}`}</Text>}
             <Inline space="space.075" alignBlock="center" shouldWrap>
@@ -132,7 +133,7 @@ function Resolve({ s, q, n, busy, run }: { s: SessionView; q: Question; n: numbe
           <Stack space="space.100">
             <RadioGroup
               name={`fork-resolve-${q.id}`}
-              options={s.vocabulary.outcomes.map((o) => ({ name: `fork-resolve-${q.id}`, value: o, label: o }))}
+              options={s.vocabulary.outcomes.map((o) => ({ name: `fork-resolve-${q.id}`, value: o, label: outcomeLabel(o) }))}
               value={outcome}
               isDisabled={busy !== null}
               onChange={(e) => {
@@ -147,7 +148,7 @@ function Resolve({ s, q, n, busy, run }: { s: SessionView; q: Question; n: numbe
               value={note}
               maxLength={NOTE_MAX}
               minimumRows={2}
-              placeholder="For example: the discount exclusion wins over the premium extension."
+              placeholder="Say why, so the contract explains itself."
               isDisabled={busy !== null}
               onChange={(e) => {
                 const v = e.target?.value;

@@ -3,6 +3,9 @@ import type { Interpretation, Question, Seat } from "../core/index";
 
 export const SEAT_NAMES: Record<Seat, string> = { product: "Product", engineering: "Engineering", qa: "QA" };
 
+/** "free_shipping" → "free shipping". Display only: never for a stored value, a radio value, tool JSON or Gherkin. */
+export const outcomeLabel = (o: string) => o.replace(/_/g, " ");
+
 /** "A", "A and C", "A, B and C". */
 export function joinAnd(items: string[]): string {
   if (items.length <= 1) return items.join("");

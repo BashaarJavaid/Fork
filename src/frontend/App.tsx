@@ -122,7 +122,7 @@ export function App() {
         </SectionMessage>
       )}
       <Screen state={state} actions={actions} refresh={refresh} apply={apply} />
-      {!state.analysis?.supported && <ContractSlot state={state} actions={actions} />}
+      {!state.analysis?.supported && <ContractSlot state={state} />}
     </Stack>
   );
 }
@@ -131,14 +131,14 @@ function Screen(props: { state: PanelState; actions: Actions; refresh: () => Pro
   const { state, actions, refresh, apply } = props;
   const { job, analysis } = state;
   if (!job) return <Empty state={state} actions={actions} />;
-  if (job.status === "queued" || job.status === "running") return <Analyzing />;
+  if (job.status === "queued" || job.status === "running") return <Analyzing state={state} actions={actions} />;
   if (job.status === "failed" || !analysis) return <Failed state={state} actions={actions} />;
   if (!analysis.supported) return <Unsupported state={state} reason={analysis.reason} actions={actions} />;
   return (
     <Stack space="space.200">
       <Interpretations state={state} analysis={analysis} />
       <SessionSlot state={state} refresh={refresh} apply={apply} />
-      <ContractSlot state={state} actions={actions} />
+      <ContractSlot state={state} />
       {state.session && state.session.hash === job.hash && (
         <Text color="color.text.subtle">
           If you edit the requirement and analyze again, Fork asks new questions and this review's answers are set aside.

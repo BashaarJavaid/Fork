@@ -136,7 +136,7 @@ test("a 429 usage-quota error ends failed with the §10.4 message, wherever the 
     const a = await analyze(kv, jira({ "DEMO-1": { summary: "Refunds", description: REFUND } }), m);
     assert.equal(m.calls, 1, "no retry after an API error");
     assert.equal(a.job.status, "failed");
-    assert.equal(a.job.error, "Fork's hourly analysis budget is used up; try again after the hour");
+    assert.equal(a.job.error, "Fork's hourly analysis budget is used up. Try again after the hour, or create a sample below: samples need no analysis.");
   }
   const kv = memoryKv();
   const a = await analyze(kv, jira({ "DEMO-1": { summary: "R", description: REFUND } }), model(Object.assign(new Error("x"), { status: 429, code: "RATE_LIMIT_EXCEEDED" })));
@@ -280,9 +280,11 @@ test("at most five linked issues are read, with a warning", async () => {
 });
 
 test("an issue the resolver cannot read ends failed", async () => {
-  const a = await enqueueAnalysis({ kv: memoryKv(), fetchIssue: jira({}), push: async () => {}, log: () => {} }, "NOPE-1", "a");
+  const logs: string[] = [];
+  const a = await enqueueAnalysis({ kv: memoryKv(), fetchIssue: jira({}), push: async () => {}, log: (l) => logs.push(l) }, "NOPE-1", "a");
   assert.equal(a.status, "failed");
-  assert.match(a.error ?? "", /could not read NOPE-1 \(HTTP 404\)/);
+  assert.equal(a.error, "Fork could not read NOPE-1. Check that you can open it, then try again.");
+  assert.match(logs.join("\n"), /\(HTTP 404\)/);
 });
 
 test("adfToText flattens paragraphs, headings, lists, hard breaks, tables and inline nodes", () => {

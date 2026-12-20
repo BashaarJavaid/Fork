@@ -90,12 +90,18 @@ type IssueBody = {
   };
 };
 
-export class SourceError extends Error {}
+export class SourceError extends Error {
+  readonly status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 /** Reads the issue and its linked issues with the caller's permissions, converts to text, truncates, hashes. */
 export async function gatherSources(fetchIssue: FetchIssue, issueKey: string): Promise<Gathered> {
   const res = await fetchIssue(issueKey, "summary,description,issuelinks");
-  if (res.status !== 200) throw new SourceError(`Fork could not read ${issueKey} (HTTP ${res.status}).`);
+  if (res.status !== 200) throw new SourceError(`Fork could not read ${issueKey}. Check that you can open it, then try again.`, res.status);
   const issue = res.body as IssueBody;
   const f = issue.fields ?? {};
   const description = f.description ? adfToText(f.description) : "";

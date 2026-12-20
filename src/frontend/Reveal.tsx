@@ -9,7 +9,7 @@ import { Box, Heading, Inline, Lozenge, Stack, Text, xcss } from "@forge/react";
 import { describeScenario } from "../core/index";
 import type { Question, Seat } from "../core/index";
 import type { SessionView } from "../store/session";
-import { SEAT_NAMES, agreedAnswers, seatMatchLine, soloSummary } from "./revealText";
+import { SEAT_NAMES, agreedAnswers, outcomeLabel, seatMatchLine, soloSummary } from "./revealText";
 
 const SEATS: Seat[] = ["product", "engineering", "qa"];
 export const SOLO_LABEL = "Solo review: one person answering as each role";
@@ -37,12 +37,12 @@ function QuestionResult({ s, q, n, agreed }: { s: SessionView; q: Question; n: n
           {SEATS.map((seat) => (
             <Text key={seat}>
               <Text color="color.text.subtle">{`${SEAT_NAMES[seat]}: `}</Text>
-              <Text weight="bold">{s.seats[seat].answers?.[q.id] ?? "no answer"}</Text>
+              <Text weight="bold">{outcomeLabel(s.seats[seat].answers?.[q.id] ?? "no answer")}</Text>
             </Text>
           ))}
         </Inline>
         <Text size="small" color="color.text.subtle">
-          {s.interpretations.map((i) => `Reading ${i.id}: ${q.outcomes[i.id]}`).join("  ·  ")}
+          {s.interpretations.map((i) => `Reading ${i.id}: ${outcomeLabel(q.outcomes[i.id])}`).join("  ·  ")}
         </Text>
       </Stack>
     </Box>

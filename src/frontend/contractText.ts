@@ -4,7 +4,7 @@ import { consistentWith, describeScenario } from "../core/index";
 import type { Example, Seat, Vocabulary } from "../core/index";
 import type { PanelState } from "../resolvers/state";
 import type { ContractView, SessionView } from "../store/session";
-import { SEAT_NAMES, joinAnd } from "./revealText";
+import { SEAT_NAMES, joinAnd, outcomeLabel } from "./revealText";
 
 const SEATS: Seat[] = ["product", "engineering", "qa"];
 
@@ -33,12 +33,12 @@ export function openQuestions(s: SessionView): string[] {
 
 /** "Product: reject · Engineering: no answer · QA: approve" */
 export function seatAnswersLine(s: SessionView, questionId: string): string {
-  return SEATS.map((seat) => `${SEAT_NAMES[seat]}: ${s.seats[seat].answers?.[questionId] ?? "no answer"}`).join("  ·  ");
+  return SEATS.map((seat) => `${SEAT_NAMES[seat]}: ${outcomeLabel(s.seats[seat].answers?.[questionId] ?? "no answer")}`).join("  ·  ");
 }
 
 /** "Days since purchase 0, premium customer: yes, discounted purchase: yes → reject" */
 export function exampleLine(v: Vocabulary, e: Example): string {
-  return `${describeScenario(v, e.scenario)} → ${e.outcome}`;
+  return `${describeScenario(v, e.scenario)} → ${outcomeLabel(e.outcome)}`;
 }
 
 /**
@@ -47,7 +47,7 @@ export function exampleLine(v: Vocabulary, e: Example): string {
  */
 export function contractReadingsLine(contract: ContractView, session: SessionView | null): string {
   if (!session || session.hash !== contract.sourceHash) {
-    return "This contract was approved against an earlier version of the text, so it is not compared with the current readings.";
+    return "This contract was approved for an earlier version of the text.";
   }
   const ids = consistentWith(contract.contract, session.interpretations);
   if (!ids.length) return "None of the proposed readings gives the approved outcome on every example.";

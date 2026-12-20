@@ -61,7 +61,12 @@ export function Empty({ state, actions }: { state: PanelState; actions: Actions 
   );
 }
 
-export function Analyzing() {
+/** After this long, the spinner adds guidance and the sample buttons (HARDENING D12). */
+const LONG_WAIT_MS = 120_000;
+
+export function Analyzing({ state, actions }: { state: PanelState; actions: Actions }) {
+  const started = Date.parse(state.job?.startedAt ?? "");
+  const long = Date.now() - started > LONG_WAIT_MS;
   return (
     <Stack space="space.150">
       <Inline space="space.100" alignBlock="center">
@@ -70,6 +75,13 @@ export function Analyzing() {
       </Inline>
       <Text>This usually takes 20 to 40 seconds, sometimes up to a minute.</Text>
       <Text color="color.text.subtle">You can leave this panel open. It updates by itself.</Text>
+      {long && (
+        <Text>
+          This is taking longer than usual. The panel keeps checking; after 16 minutes Fork stops waiting and you can try again.
+          Meanwhile a sample needs no analysis:
+        </Text>
+      )}
+      {long && <SampleButtons samples={state.samples} actions={actions} />}
     </Stack>
   );
 }

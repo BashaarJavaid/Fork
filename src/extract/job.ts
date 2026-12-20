@@ -24,13 +24,12 @@ export const MODEL = "claude-sonnet-5-5";
 const STALE_MS = 16 * 60 * 1000;
 
 export const MESSAGES = {
-  quota: "Fork's hourly analysis budget is used up; try again after the hour",
-  busy: "The model is busy right now (rate limit). Try Analyze again in a minute.",
-  invalid: "The model's answer did not pass Fork's checks twice, so nothing is shown. Try Analyze again; if it keeps failing, Fork cannot model this ticket yet.",
+  quota: "Fork's hourly analysis budget is used up. Try again after the hour, or create a sample below: samples need no analysis.",
+  busy: "The model is busy right now. Try again in a minute.",
+  invalid: "Fork could not get a usable answer from the model, even on a second try. Try again. If it keeps failing, Fork cannot model this requirement yet.",
   error: "Fork could not get an answer from the model. Try Analyze again.",
   queue: "Fork could not start the analysis. Try Analyze again.",
-  empty:
-    "This issue has no description, so there is no rule to analyze. Fork models requirements where conditions decide an outcome (eligibility, limits, day counts, approvals, pricing tiers). Add the requirement to the description and analyze again.",
+  empty: "This issue has no description, so there is nothing to analyze. Add the requirement to the description and analyze again.",
 };
 
 export type JobStatus = "queued" | "running" | "done" | "failed";
@@ -68,7 +67,7 @@ export async function enqueueAnalysis(
   try {
     g = await gatherSources(deps.fetchIssue, issueKey);
   } catch (err) {
-    log(`fork: reading ${issueKey} failed: ${(err as Error).message}`);
+    log(`fork: reading ${issueKey} failed: ${(err as Error).message}${err instanceof SourceError ? ` (HTTP ${err.status})` : ""}`);
     return save({ status: "failed", error: err instanceof SourceError ? err.message : MESSAGES.queue, startedAt, by: accountId });
   }
   const base = { hash: g.hash, startedAt, by: accountId, ...(g.warnings.length ? { warnings: g.warnings } : {}) };
