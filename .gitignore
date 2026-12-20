@@ -61,3 +61,4 @@ tickets/
 /.forge/
 target/
 TEST*.xml
+HARDENING.md

@@ -17,6 +17,7 @@ const SESSION_POLL_MS = 4500;
 export function App() {
   const [state, setState] = useState<PanelState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0); // bumped by a failed poll, so the poll timer is set again
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [created, setCreated] = useState<{ issueKey: string; title: string } | null>(null);
@@ -40,8 +41,10 @@ export function App() {
     const mine = ++seq.current;
     const r = await call<PanelState>("getState");
     if (!alive.current || mine !== seq.current) return;
-    if (isFailure(r)) setLoadError(r.message);
-    else {
+    if (isFailure(r)) {
+      setLoadError(r.message);
+      setRetry((n) => n + 1);
+    } else {
       setState(r);
       setLoadError(null);
     }
@@ -57,7 +60,7 @@ export function App() {
     if (!ms) return;
     const t = setTimeout(() => void refresh(), ms);
     return () => clearTimeout(t);
-  }, [state, status, voting, refresh]);
+  }, [state, status, voting, refresh, retry]);
 
   const actions: Actions = {
     busy,
@@ -100,6 +103,11 @@ export function App() {
 
   return (
     <Stack space="space.200">
+      {loadError && (
+        <SectionMessage appearance="warning">
+          <Text>{`Fork could not refresh: ${loadError} It will keep trying.`}</Text>
+        </SectionMessage>
+      )}
       {notice && (
         <SectionMessage appearance="error">
           <Text>{notice}</Text>

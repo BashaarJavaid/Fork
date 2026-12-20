@@ -372,3 +372,12 @@ test("sample ids are unique and their hashes distinct", () => {
   assert.equal(new Set(SAMPLES.map((s) => s.id)).size, SAMPLES.length);
   assert.equal(new Set(SAMPLES.map((s) => hashSources(sampleSources(s)))).size, SAMPLES.length);
 });
+
+test("a job replaced by a newer Analyze while the model works is not overwritten", async () => {
+  const kv = memoryKv();
+  const e = { issueKey: "DEMO-9", hash: "h-old", startedAt: "2026-01-01T00:00:00.000Z", sources: sampleSources(SAMPLES[0]) };
+  await kv.set("job:DEMO-9", { status: "queued", hash: e.hash, startedAt: e.startedAt });
+  const newer = { status: "queued", hash: "h-new", startedAt: "2026-01-01T00:01:00.000Z" };
+  await runExtraction({ kv, log: () => {}, call: async () => { await kv.set("job:DEMO-9", newer); return { args: {} }; } }, e as never);
+  assert.deepEqual(await kv.get("job:DEMO-9"), newer);
+});

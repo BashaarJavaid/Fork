@@ -90,7 +90,7 @@ export async function enqueueAnalysis(
   if (g.empty) {
     // Nothing to read: the honest answer is "cannot model this", and it costs no model call.
     await kv.set(extractionKey(g.hash), { supported: false, reason: MESSAGES.empty, at: startedAt } satisfies StoredExtraction);
-    return save({ status: "done", from: "cache", ...base });
+    return save({ status: "done", ...base });
   }
 
   const job = await save({ status: "queued", ...base });
@@ -117,7 +117,12 @@ export async function runExtraction(
       log(`fork: ignoring event for ${e.issueKey} (job ${job?.status ?? "missing"})`);
       return;
     }
-    const finish = (patch: Partial<JobRecord>) => kv.set(jobKey(e.issueKey), { ...job, ...patch });
+    // A newer Analyze may have replaced the job while the model was working: never write over it.
+    const finish = async (patch: Partial<JobRecord>) => {
+      const cur = await kv.get<JobRecord>(jobKey(e.issueKey));
+      if (cur && cur.startedAt !== e.startedAt) return log(`fork: ${e.issueKey} superseded; result kept in cache only`);
+      await kv.set(jobKey(e.issueKey), { ...job, ...patch });
+    };
     await finish({ status: "running" });
 
     if (await kv.get<StoredExtraction>(extractionKey(e.hash))) {
