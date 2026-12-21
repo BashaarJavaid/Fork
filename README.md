@@ -2,7 +2,7 @@
 
 Fork is a Jira app that finds where people would read the same requirement differently, before anyone builds it. It turns each difference into a concrete example ("day 0, premium customer, discounted purchase: approve or reject?") that Product, Engineering and QA answer without seeing each other's answers. The agreed answers become an approved behaviour contract that coding agents can fetch through the Rovo agent or MCP.
 
-**How it differs from "AI reviews your ticket".** A language model only proposes the plausible readings of the text, written as small typed rules. Code then checks every combination of inputs, finds where the readings give different outcomes, and picks the fewest examples that tell them apart. People answer those examples blind, and the reveal shows where they disagree. The model never decides what the requirement means; your team does, and the record is a list of examples, not a paragraph of advice.
+**How it differs from "AI reviews your ticket".** A language model only proposes the plausible readings of the text, written as small typed rules. Code then builds a grid of test scenarios (every choice and yes/no value, and for numbers the values at and next to each limit the text names), finds where the readings give different outcomes, and picks a small set of examples that tells them apart. People answer those examples blind, and the reveal shows where they disagree. The model never decides what the requirement means; your team does, and the record is a list of examples, not a paragraph of advice.
 
 Built on Atlassian Forge, for Jira only: a UI Kit issue panel, Forge LLMs, Forge key-value storage, four Forge actions shared by a `rovo:agent` and a `rovo:mcp` module.
 
@@ -76,7 +76,7 @@ The same four actions serve the Rovo agent and the MCP endpoint. Each takes prim
 
 1. **Read.** The panel reads the issue's summary and description, and those of up to five linked issues, as the person who clicked Analyze.
 2. **Propose.** A Claude model through Forge LLMs returns one shared vocabulary (bounded inputs: choices, yes/no, whole numbers with named boundaries; two to four outcomes) and two to six readings as typed rules, through a forced tool call. A validator rejects anything malformed; one retry with the errors, then a plain failure. Text with no condition-to-outcome rule gets "Fork cannot model this requirement" with the reason.
-3. **Compute.** Pure code enumerates every scenario, evaluates every reading, and picks the smallest set of scenarios that separates the readings. These are the questions.
+3. **Compute.** Pure code builds the scenario grid (all combinations of the test values: every choice, yes and no, and for whole numbers the range ends plus each named limit and its neighbours), evaluates every reading on each, and picks questions greedily: each next question separates the most pairs of readings still unseparated, up to eight. This gives a small set, not a proven minimum, and a difference that only shows between test values would be missed.
 4. **Answer blind, reveal, settle.** Seats are tied to Atlassian account ids from the request context, never the payload. No resolver returns another person's answers before the reveal.
 5. **Contract.** The approved examples and the vocabulary are stored per issue. If the issue text changes, the contract is flagged after the next analysis.
 6. **Replay.** For a linked issue, the model rewrites the new requirement as one reading in the contract's exact vocabulary, and code re-evaluates every approved example against it.
