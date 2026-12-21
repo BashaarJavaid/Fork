@@ -9,7 +9,7 @@
 // and each redelivery would be a paid model call. It acts only if the job record still names this exact event.
 // Async events: https://developer.atlassian.com/platform/forge/runtime-reference/async-events-api/
 // LLM limits and the 429 codes: https://developer.atlassian.com/platform/forge/limits-llm/
-import { validateExtraction } from "../core/index";
+import { distinguish, validateExtraction } from "../core/index";
 import type { SourceText } from "../core/index";
 import type { Message } from "@forge/llm";
 import { SYSTEM_PROMPT, retryMessage, sourcesMessage } from "../llm/prompt";
@@ -134,10 +134,13 @@ export async function runExtraction(
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: sourcesMessage(e.sources) },
     ];
+    const usage: unknown[] = []; // per attempt, for the measured cost in HARDENING.md
     for (let attempt = 1; attempt <= 2; attempt++) {
       let args: unknown;
       try {
-        ({ args } = await deps.call(MODEL, messages));
+        const r = (await deps.call(MODEL, messages)) as { args: unknown; usage?: unknown };
+        args = r.args;
+        usage.push(r.usage ?? null);
       } catch (err) {
         const error = modelErrorMessage(err);
         log(`fork: model call for ${e.issueKey} failed: ${describe(err)}`);
@@ -150,6 +153,13 @@ export async function runExtraction(
         const warnings = [...(job.warnings ?? []), ...v.warnings];
         await finish({ status: "done", from: "model", ...(warnings.length ? { warnings } : {}) });
         log(`fork: ${e.issueKey} done on attempt ${attempt} (${v.value.supported ? "supported" : "unsupported"})`);
+        try {
+          // Measurements only (T-30): never affects the result.
+          const d = v.value.supported ? distinguish(v.value.vocabulary, v.value.interpretations) : null;
+          const m = { key: e.issueKey, seconds: Math.round((Date.now() - Date.parse(e.startedAt)) / 100) / 10, attempts: attempt, supported: v.value.supported,
+            readings: v.value.supported ? v.value.interpretations.length : 0, scenarios: d?.total ?? 0, divergent: d?.divergent ?? 0, questions: d?.questions.length ?? 0, usage };
+          log(`fork-eval: ${JSON.stringify(m)}`);
+        } catch { /* measurement only */ }
         return;
       }
       log(`fork: ${e.issueKey} attempt ${attempt} invalid: ${v.errors.slice(0, 5).join(" | ")}`);
