@@ -93,11 +93,22 @@ Every model result is cached by a hash of its input, so reopening a panel never 
 | `src/frontend/` | The UI Kit panel |
 | `src/tools/` | The four agent and MCP actions |
 
-## Evaluation (numbers pending)
+## Evaluation
 
-<!-- TODO(author): fill from a real run (HARDENING.md §5-§7): extraction quality on the evaluation set, time per analysis, cost per analysis. Do not type numbers that were not measured. -->
+One run on 2026-12-21 against ten rule-like requirement texts we did not write (public policy pages and public GitHub issues: returns, refunds, sick pay, leave, travel allowances, trials, billing, promotions), each pasted into a Jira issue and analyzed once with the deployed app.
 
-Not yet measured. This section will report results from a real run.
+| Measure | Result |
+|---|---|
+| Texts that produced a validated model | 10 of 10 |
+| Valid on the first model answer | 9 of 10 (the other passed on the one retry) |
+| Readings proposed per text | 2 to 4 |
+| Scenarios checked per text | 4 to 3,000 |
+| Questions chosen per text | 1 or 2 |
+| Time from click to result | median 22.7 s, fastest 14.0 s, slowest 32.6 s |
+
+Three texts with no rule in them (a colour change, a performance target, a one-line "better UX") were run separately; all three got "Fork cannot model this requirement".
+
+This is a small sample, run once. "Validated" means the model's answer passed Fork's checks and the readings really do give different outcomes; it does not by itself mean every reading is one a careful person would hold.
 
 ## Limits
 

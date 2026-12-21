@@ -137,10 +137,12 @@ export function SourceNotice({ state }: { state: PanelState }) {
 function BasisLine({ b }: { b: Basis }) {
   if (b.kind === "assumption") {
     return (
-      <Inline space="space.075" alignBlock="start">
-        <Lozenge appearance="moved">Assumption</Lozenge>
+      <Stack space="space.025">
+        <Inline>
+          <Lozenge appearance="moved">Assumption</Lozenge>
+        </Inline>
         <Text>{b.text}</Text>
-      </Inline>
+      </Stack>
     );
   }
   return (
